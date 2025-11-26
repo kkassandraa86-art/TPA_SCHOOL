@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TPA 全科天赋潜能协作中心 | V9.0</title>
+    
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&family=Inter:wght@300;400;500;600&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-app: #F8FAFC;
+            --card-hover: #F1F5F9;
+        }
+
+        body { font-family: 'Inter', 'Noto Sans SC', sans-serif; background-color: var(--bg-app); color: #334155; -webkit-font-smoothing: antialiased; }
+        h1, h2, h3, .serif { font-family: 'Noto Serif SC', serif; }
+
+        /* 卡片交互 - Mobile First */
+        .subject-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid #E2E8F0;
+            position: relative;
+            overflow: hidden;
+            background: white;
+            touch-action: manipulation;
+        }
+        .subject-card:active { transform: scale(0.98); }
+        @media (min-width: 768px) {
+            .subject-card:hover { 
+                transform: translateY(-4px); 
+                box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.1); 
+                border-color: #CBD5E1;
+            }
+        }
+        
+        /* 状态指示灯 */
+        .status-indicator {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+        .status-empty { background-color: #E2E8F0; }
+        .status-filled { background-color: #10B981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2); }
+
+        /* 移动端优化 */
+        .mobile-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 1rem;
+        }
+
+        /* 打印优化 */
+        @media print {
+            .no-print { display: none !important; }
+            .page-break { page-break-before: always; }
+            body { background: white; font-size: 11pt; }
+            .shadow-xl, .border { box-shadow: none !important; border: 1px solid #ddd !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            .subject-card { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 导航栏 -->
+    <nav class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 h-16 px-4 md:px-6 flex items-center justify-between no-print shadow-sm">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="location.reload()">
+            <div class="w-9 h-9 bg-indigo-900 text-white rounded-lg flex items-center justify-center font-bold text-lg shadow-md">T</div>
+            <div>
+                <div class="font-bold text-slate-800 text-base tracking-tight">TPA <span class="text-indigo-600">Central</span></div>
+                <div class="text-[10px] text-slate-400 uppercase tracking-widest hidden sm:block">Evidence-Based Platform</div>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="text-xs font-medium text-slate-500 bg-slate-50 px-3 py-1 rounded-full border border-slate-100 truncate max-w-[120px] sm:max-w-none">
+                学生: <span class="font-bold text-slate-800">Xiao Lin (G10)</span>
+            </div>
+            <button onclick="if(confirm('确认重置所有数据？')){location.reload()}" class="w-8 h-8 rounded-full bg-slate-50 hover:bg-red-50 flex items-center justify-center text-slate-400 hover:text-red-500 transition">
+                <i class="fas fa-redo-alt text-xs"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 主界面 -->
+    <main class="flex-grow p-4 md:p-8 max-w-7xl mx-auto w-full">
+
+        <!-- 视图 1: 学科入口看板 -->
+        <section id="view-dashboard" class="fade-in pb-20">
+            <div class="text-center mb-8 md:mb-12 mt-4">
+                <h1 class="text-2xl md:text-4xl font-bold text-slate-900 mb-3 serif">全科评估协作看板</h1>
+                <p class="text-slate-500 text-xs md:text-sm max-w-2xl mx-auto px-4">
+                    请各科教师依据 <span class="font-mono text-indigo-600 bg-indigo-50 px-1 rounded">SRBCSS</span>、<span class="font-mono text-indigo-600 bg-indigo-50 px-1 rounded">MI</span> 及 <span class="font-mono text-indigo-600 bg-indigo-50 px-1 rounded">RIASEC</span> 量表完成观察。<br class="hidden md:block">
+                    系统将实时汇聚数据，生成综合建议报告。
+                </p>
+            </div>
+
+            <!-- 移动端优化的网格布局 -->
+            <div class="mobile-grid mb-12">
+                
+                <!-- 语文 -->
+                <div onclick="openAssessment('chinese')" class="subject-card p-4 rounded-xl cursor-pointer group flex flex-col items-center text-center md:flex-row md:text-left md:items-center md:gap-4" id="card-chinese">
+                    <div class="status-indicator status-empty" id="status-chinese"></div>
+                    <div class="w-10 h-10 md:w-12 md:h-12 bg-rose-50 text-rose-600 rounded-lg flex items-center justify-center text-lg md:text-xl group-hover:bg-rose-600 group-hover:text-white transition mb-2 md:mb-0">
+                        <i class="fas fa-book-reader"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-700 text-sm md:text-base">语文</h3>
+                        <p class="text-[10px] text-slate-400 mt-0.5">SRBCSS Reading</p>
+                    </div>
+                </div>
+
+                <!-- 数学 -->
+                <div onclick="openAssessment('math')" class="subject-card p-4 rounded-xl cursor-pointer group flex flex-col items-center text-center md:flex-row md:text-left md:items-center md:gap-4" id="card-math">
+                    <div class="status-indicator status-empty" id="status-math"></div>
+                    <div class="w-10 h-10 md:w-12 md:h-12 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center text-lg md:text-xl group-hover:bg-blue-600 group-hover:text-white transition mb-2 md:mb-0">
+                        <i class="fas fa-calculator"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-700 text-sm md:text-base">数学</h3>
+                        <p class="text-[10px] text-slate-400 mt-0.5">SRBCSS Math</p>
+                    </div>
+                </div>
+
+                <!-- 英语 -->
+                <div onclick="openAssessment('english')" class="subject-card p-4 rounded-xl cursor-pointer group flex flex-col items-center text-center md:flex-row md:text-left md:items-center md:gap-4" id="card-english">
+                    <div class="status-indicator status-empty" id="status-english"></div>
+                    <div class="w-10 h-10 md:w-12 md:h-12 bg-indigo-50 text-indigo-600 rounded-lg flex items-center justify-center text-lg md:text-xl group-hover:bg-indigo-600 group-hover:text-white transition mb-2 md:mb-0">
+                        <i class="fas fa-language"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-700 text-sm md:text-base">英语</h3>
+                        <p class="text-[10px] text-slate-400 mt-0.5">SRBCSS Comm</p>
+                    </div>
+                </div>
+
+                <!-- 科学 -->
+                <div onclick="openAssessment('science')" class="subject-card p-4 rounded-xl cursor-pointer group flex flex-col items-center text-center md:flex-row md:text-left md:items-center md:gap-4" id="card-science">
+                    <div class="status-indicator status-empty" id="status-science"></div>
+                    <div class="w-10 h-10 md:w-12 md:h-12 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center text-lg md:text-xl group-hover:bg-emerald-600 group-hover:text-white transition mb-2 md:mb-0">
+                        <i class="fas fa-flask"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-700 text-sm md:text-base">科学</h3>
+                        <p class="text-[10px] text-slate-400 mt-0.5">SRBCSS Science</p>
+                    </div>
+                </div>
+
+                <!-- 信息 -->
+                <div onclick="openAssessment('it')" class="subject-card p-4 rounded-xl cursor-pointer group flex flex-col items-center text-center md:flex-row md:text-left md:items-center md:gap-4" id="card-it">
+                    <div class="status-indicator status-empty" id="status-it"></div>
+                    <div class="w-10 h-10 md:w-12 md:h-12 bg-cyan-50 text-cyan-600 rounded-lg flex items-center justify-center text-lg md:text-xl group-hover:bg-cyan-600 group-hover:text-white transition mb-2 md:mb-0">
+                        <i class="fas fa-laptop-code"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-700 text-sm md:text-base">信息</h3>
+                        <p class="text-[10px] text-slate-400 mt-0.5">SRBCSS Tech</p>
+                    </div>
+                </div>
+
+                <!-- 体育 -->
+                <div onclick="openAssessment('pe')" class="subject-card p-4 rounded-xl cursor-pointer group flex flex-col items-center text-center md:flex-row md:text-left md:items-center md:gap-4" id="card-pe">
+                    <div class="status-indicator status-empty" id="status-pe"></div>
+                    <div class="w-10 h-10 md:w-12 md:h-12 bg-orange-50 text-orange-600 rounded-lg flex items-center justify-center text-lg md:text-xl group-hover:bg-orange-600 group-hover:text-white transition mb-2 md:mb-0">
+                        <i class="fas fa-running"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-700 text-sm md:text-base">体育</h3>
+                        <p class="text-[10px] text-slate-400 mt-0.5">MI Bodily</p>
+                    </div>
+                </div>
+
+                <!-- 美术 -->
+                <div onclick="openAssessment('art')" class="subject-card p-4 rounded-xl cursor-pointer group flex flex-col items-center text-center md:flex-row md:text-left md:items-center md:gap-4" id="card-art">
+                    <div class="status-indicator status-empty" id="status-art"></div>
+                    <div class="w-10 h-10 md:w-12 md:h-12 bg-purple-50 text-purple-600 rounded-lg flex items-center justify-center text-lg md:text-xl group-hover:bg-purple-600 group-hover:text-white transition mb-2 md:mb-0">
+                        <i class="fas fa-palette"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-700 text-sm md:text-base">美术</h3>
+                        <p class="text-[10px] text-slate-400 mt-0.5">SRBCSS Art</p>
+                    </div>
+                </div>
+
+                <!-- 音乐 -->
+                <div onclick="openAssessment('music')" class="subject-card p-4 rounded-xl cursor-pointer group flex flex-col items-center text-center md:flex-row md:text-left md:items-center md:gap-4" id="card-music">
+                    <div class="status-indicator status-empty" id="status-music"></div>
+                    <div class="w-10 h-10 md:w-12 md:h-12 bg-fuchsia-50 text-fuchsia-600 rounded-lg flex items-center justify-center text-lg md:text-xl group-hover:bg-fuchsia-600 group-hover:text-white transition mb-2 md:mb-0">
+                        <i class="fas fa-music"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-700 text-sm md:text-base">音乐</h3>
+                        <p class="text-[10px] text-slate-400 mt-0.5">SRBCSS Music</p>
+                    </div>
+                </div>
+
+                <!-- 心理 -->
+                <div onclick="openAssessment('psych')" class="subject-card p-4 rounded-xl cursor-pointer group flex flex-col items-center text-center md:flex-row md:text-left md:items-center md:gap-4" id="card-psych">
+                    <div class="status-indicator status-empty" id="status-psych"></div>
+                    <div class="w-10 h-10 md:w-12 md:h-12 bg-teal-50 text-teal-600 rounded-lg flex items-center justify-center text-lg md:text-xl group-hover:bg-teal-600 group-hover:text-white transition mb-2 md:mb-0">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-700 text-sm md:text-base">心理</h3>
+                        <p class="text-[10px] text-slate-400 mt-0.5">MI Intra/Inter</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 行动栏 -->
+            <div class="fixed bottom-6 left-0 right-0 px-6 flex justify-center z-40 md:relative md:bottom-0 md:px-0">
+                <button id="btn-generate" onclick="generateReport()" class="w-full md:w-auto bg-slate-800 text-slate-400 px-10 py-4 rounded-xl font-bold text-lg cursor-not-allowed transition flex items-center justify-center gap-3 shadow-xl" disabled>
+                    <i class="fas fa-lock"></i> 等待数据录入...
+                </button>
+            </div>
+            <p class="text-xs text-slate-400 text-center mt-4 mb-20 md:mb-0" id="status-text">目前已完成 0 / 9 个科目的评估</p>
+        </section>
+
+        <!-- 视图 2: 评估问卷 (Modal) - Mobile Fullscreen -->
+        <div id="modal-assessment" class="fixed inset-0 z-[100] hidden bg-white md:bg-slate-900/60 md:backdrop-blur-sm flex items-center justify-center md:p-4 transition-opacity duration-300">
+            <div class="bg-white w-full h-full md:h-auto md:rounded-2xl md:max-h-[90vh] md:max-w-2xl flex flex-col shadow-2xl">
+                <!-- Header -->
+                <div class="bg-slate-50 border-b border-slate-200 p-4 md:p-6 flex justify-between items-center shrink-0">
+                    <div>
+                        <h3 class="text-lg md:text-xl font-bold text-slate-800 flex items-center gap-2">
+                            <span id="modal-icon"></span> <span id="modal-title">科目评估</span>
+                        </h3>
+                        <div class="text-[10px] md:text-xs text-slate-500 mt-1 font-mono bg-white px-2 py-0.5 rounded border border-slate-200 inline-block truncate max-w-[200px]" id="modal-source">
+                            Source: Loading...
+                        </div>
+                    </div>
+                    <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition text-slate-500">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <!-- Questions Scroll Area -->
+                <div class="flex-grow overflow-y-auto p-4 md:p-8 bg-slate-50/30" id="questions-container">
+                    <!-- Injected via JS -->
+                </div>
+
+                <!-- Footer -->
+                <div class="p-4 md:p-6 border-t border-slate-200 bg-white flex justify-between items-center shrink-0">
+                    <span class="text-[10px] text-slate-400 hidden md:inline">* 评分标准：1(从未) - 6(总是)</span>
+                    <div class="flex gap-3 w-full md:w-auto">
+                        <button onclick="closeModal()" class="flex-1 md:flex-none px-5 py-3 md:py-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm font-medium">取消</button>
+                        <button onclick="submitAssessment()" class="flex-1 md:flex-none px-6 py-3 md:py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 shadow-md font-medium text-sm">
+                            提交
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 视图 3: 综合报告 -->
+        <section id="view-report" class="hidden fade-in pb-20">
+            <!-- 报告头 -->
+            <div class="bg-white border-b border-slate-200 p-6 md:p-8 rounded-t-xl flex flex-col md:flex-row justify-between items-start md:items-end shadow-sm no-print gap-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="px-2 py-0.5 bg-slate-900 text-white text-[10px] font-bold rounded uppercase tracking-wider">Confidential</span>
+                        <span class="px-2 py-0.5 bg-green-100 text-green-700 text-[10px] font-bold rounded uppercase tracking-wider" id="report-status-badge">Partial Data</span>
+                    </div>
+                    <h1 class="text-2xl md:text-3xl font-bold text-slate-900 serif mb-1">全息天赋画像</h1>
+                    <p class="text-xs md:text-sm text-slate-500">
+                        <strong>Xiao Lin</strong> | 生成时间: <span id="report-date"></span>
+                    </p>
+                </div>
+                <button onclick="window.print()" class="w-full md:w-auto bg-slate-800 text-white px-6 py-3 rounded-lg hover:bg-slate-900 transition text-sm font-medium flex items-center justify-center gap-2 shadow-lg">
+                    <i class="fas fa-file-pdf"></i> 导出 PDF
+                </button>
+            </div>
+
+            <div class="bg-white rounded-b-xl shadow-sm border border-slate-200 p-6 md:p-10 print:border-none print:shadow-none">
+                
+                <!-- 1. 缺省提示 -->
+                <div id="missing-data-alert" class="hidden mb-8 p-4 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-3">
+                    <i class="fas fa-exclamation-triangle text-amber-500 mt-1 flex-shrink-0"></i>
+                    <div>
+                        <h4 class="text-sm font-bold text-amber-800">数据不完整提示</h4>
+                        <p class="text-xs text-amber-700 mt-1">以下科目未评估：<span id="missing-subjects" class="font-mono font-bold"></span></p>
+                    </div>
+                </div>
+
+                <!-- 2. 数据可视化 -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
+                    <!-- 雷达图 -->
+                    <div class="lg:col-span-1 flex flex-col">
+                        <h3 class="font-bold text-slate-800 mb-4 border-l-4 border-indigo-600 pl-3 text-sm uppercase">全科能力雷达 (Holistic Radar)</h3>
+                        <div class="relative flex-grow bg-slate-50 rounded-xl border border-slate-100 p-2 flex items-center justify-center min-h-[300px]">
+                            <canvas id="radarChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 详细洞察 -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <h3 class="font-bold text-slate-800 mb-4 border-l-4 border-emerald-600 pl-3 text-sm uppercase">天赋识别洞察 (Insights)</h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- 强项卡片 -->
+                            <div class="bg-emerald-50 p-5 rounded-xl border border-emerald-100">
+                                <h4 class="font-bold text-emerald-800 mb-3 text-sm flex items-center gap-2">
+                                    <i class="fas fa-star"></i> 显著强项 (Strengths ≥ 5.0)
+                                </h4>
+                                <div id="strengths-list" class="space-y-2 text-sm text-emerald-900">
+                                    <!-- Dynamic -->
+                                    <span class="text-slate-400 text-xs italic">数据不足...</span>
+                                </div>
+                            </div>
+
+                            <!-- 发展区卡片 -->
+                            <div class="bg-blue-50 p-5 rounded-xl border border-blue-100">
+                                <h4 class="font-bold text-blue-800 mb-3 text-sm flex items-center gap-2">
+                                    <i class="fas fa-chart-line"></i> 潜能发展区 (Potential 3.5-4.9)
+                                </h4>
+                                <div id="potential-list" class="space-y-2 text-sm text-blue-900">
+                                    <!-- Dynamic -->
+                                    <span class="text-slate-400 text-xs italic">数据不足...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RIASEC/Renzulli 分析 -->
+                        <div class="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                            <h4 class="font-bold text-slate-700 mb-2 text-sm">Renzulli & SEM 综合分析</h4>
+                            <p class="text-xs text-slate-500 leading-relaxed" id="renzulli-summary">
+                                等待数据生成...
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="page-break"></div>
+
+                <!-- 3. 详细建议 (Action Plan) -->
+                <div class="mt-8">
+                    <h3 class="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2 border-b border-slate-200 pb-4">
+                        <i class="fas fa-clipboard-check text-indigo-600"></i> 分层级教育建议 (Tiered Intervention)
+                    </h3>
+                    
+                    <div id="recommendations-container" class="grid grid-cols-1 gap-6">
+                        <!-- Dynamic -->
+                        <div class="p-8 text-center text-slate-400 italic bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                            请至少完成 1 个科目的评估以获取建议。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. 参考文献 -->
+                <div class="border-t border-slate-200 pt-8 mt-10 text-[10px] text-slate-400 font-serif leading-relaxed">
+                    <p class="font-bold text-slate-600 mb-2 uppercase tracking-widest">学术依据 (References):</p>
+                    <ul class="list-disc pl-4 space-y-1">
+                        <li>Renzulli, J. S., et al. (2013). <em>Scales for Rating the Behavioral Characteristics of Superior Students</em>. Prufrock Press.</li>
+                        <li>Gardner, H. (1983). <em>Frames of Mind: The Theory of Multiple Intelligences</em>. Basic Books.</li>
+                        <li>Holland, J. L. (1997). <em>Making Vocational Choices</em>. (RIASEC Model).</li>
+                    </ul>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- 题库配置 (Strictly mapped to Uploaded Files) ---
+        const subjectDB = {
+            chinese: {
+                title: "语文 (Chinese)",
+                icon: "fa-book-reader",
+                source: "SRBCSS: Reading & Communication",
+                questions: [
+                    { text: "渴望阅读高阶读物（超出年级水平）。", ref: "SRBCSS Reading #4" },
+                    { text: "运用描述性词汇为表达增添色彩与情感。", ref: "SRBCSS Comm (Precision) #5" },
+                    { text: "善于使用丰富且富有想象力的修辞手法。", ref: "SRBCSS Comm (Express) #4" },
+                    { text: "能极其专注地阅读很长一段时间。", ref: "SRBCSS Reading #3" },
+                    { text: "是一个有趣的讲故事的人 (Storyteller)。", ref: "SRBCSS Comm (Express) #3" }
+                ]
+            },
+            math: {
+                title: "数学 (Mathematics)",
+                icon: "fa-calculator",
+                source: "SRBCSS: Mathematics Scale",
+                questions: [
+                    { text: "渴望解决具有挑战性的数学难题（未知解法）。", ref: "SRBCSS Math #1" },
+                    { text: "善于组织数据和信息，从中发现数学规律或模式。", ref: "SRBCSS Math #2" },
+                    { text: "展现出极强的数感（对数量级的直觉）。", ref: "SRBCSS Math #6" },
+                    { text: "能用多种方式（图形、方程）解释数学概念。", ref: "SRBCSS Math #10" },
+                    { text: "即使遇到挫折，仍坚持钻研数学问题。", ref: "SRBCSS Motivation #5" }
+                ]
+            },
+            english: {
+                title: "英语 (English)",
+                icon: "fa-language",
+                source: "SRBCSS: Communication Scale",
+                questions: [
+                    { text: "能精确、清晰地解释事物。", ref: "SRBCSS Comm (Precision) #4" },
+                    { text: "能用大量同义词表达细微的含义差别。", ref: "SRBCSS Comm (Precision) #9" },
+                    { text: "能调整表达方式以确保对方理解。", ref: "SRBCSS Comm (Precision) #2" },
+                    { text: "词汇量丰富，且使用恰当。", ref: "SRBCSS Comm (Precision) #11" },
+                    { text: "能通过手势、面部表情辅助语言表达。", ref: "SRBCSS Comm (Express) #2" }
+                ]
+            },
+            science: {
+                title: "科学 (Science)",
+                icon: "fa-flask",
+                source: "SRBCSS: Science Scale",
+                questions: [
+                    { text: "对科学过程表现出强烈好奇（常问“为什么”）。", ref: "SRBCSS Science #1" },
+                    { text: "对为何事物是现在的样子感到好奇。", ref: "SRBCSS Science #4" },
+                    { text: "在课余时间阅读科学相关主题。", ref: "SRBCSS Science #5" },
+                    { text: "能清晰地阐述对数据的解读。", ref: "SRBCSS Science #7" },
+                    { text: "对科学辩论展现出创造性思维。", ref: "SRBCSS Science #2" }
+                ]
+            },
+            art: {
+                title: "美术 (Art)",
+                icon: "fa-palette",
+                source: "SRBCSS: Artistic Scale",
+                questions: [
+                    { text: "渴望通过视觉方式表达想法。", ref: "SRBCSS Art #1" },
+                    { text: "对艺术问题能提出独特、非传统的解决方案。", ref: "SRBCSS Art #3" },
+                    { text: "对环境极度敏感（敏锐的观察者）。", ref: "SRBCSS Art #7" },
+                    { text: "作品展现出平衡与秩序感。", ref: "SRBCSS Art #8" },
+                    { text: "对自己作品要求高，经常返工修改。", ref: "SRBCSS Art #9" }
+                ]
+            },
+            music: {
+                title: "音乐 (Music)",
+                icon: "fa-music",
+                source: "SRBCSS: Musical Scale",
+                questions: [
+                    { text: "能敏锐感知音调的细微差别（音高/音色）。", ref: "SRBCSS Music #2" },
+                    { text: "能轻松记住旋律并准确重现。", ref: "SRBCSS Music #3" },
+                    { text: "渴望参与音乐活动。", ref: "SRBCSS Music #4" },
+                    { text: "对节奏敏感，能通过身体动作响应节奏。", ref: "SRBCSS Music #6" },
+                    { text: "能识别背景中的不同声音或和弦。", ref: "SRBCSS Music #7" }
+                ]
+            },
+            it: {
+                title: "信息 (IT)",
+                icon: "fa-laptop-code",
+                source: "SRBCSS: Technology Scale",
+                questions: [
+                    { text: "无需正式培训即可自学新软件。", ref: "SRBCSS Tech #2" },
+                    { text: "展现出广泛的技术技能。", ref: "SRBCSS Tech #1" },
+                    { text: "将技术融入创意产品的开发中。", ref: "SRBCSS Tech #5" },
+                    { text: "乐于协助他人解决技术问题。", ref: "SRBCSS Tech #4" },
+                    { text: "利用课余时间钻研技术技能。", ref: "SRBCSS Tech #3" }
+                ]
+            },
+            pe: {
+                title: "体育 (PE)",
+                icon: "fa-running",
+                source: "MI Test: Bodily-Kinesthetic (Ref)",
+                questions: [
+                    { text: "能快速学会新的舞蹈步伐或运动技能。", ref: "MI Test #6" },
+                    { text: "平衡感和协调性极佳。", ref: "MI Test #15" },
+                    { text: "擅长体育竞技活动。", ref: "MI Test #24" },
+                    { text: "比起听指令，更喜欢通过身体操作来学习。", ref: "Gardner MI Theory" },
+                    { text: "在长时间运动中展现出坚韧毅力。", ref: "Renzulli Motivation" }
+                ]
+            },
+            psych: {
+                title: "心理 (Psychology)",
+                icon: "fa-brain",
+                source: "MI Test: Intra/Interpersonal & Leadership",
+                questions: [
+                    { text: "通常能意识到自己的面部表情（内省）。", ref: "MI Test #26" },
+                    { text: "对他人的情绪变化敏感（人际）。", ref: "MI Test #29" },
+                    { text: "在同学中受人尊重（领导力）。", ref: "SRBCSS Leadership #2" },
+                    { text: "能组织和构建人与情境的关系。", ref: "SRBCSS Leadership #5" },
+                    { text: "能有效化解冲突，促进合作。", ref: "SRBCSS Leadership #6" }
+                ]
+            }
+        };
+
+        // --- 状态管理 ---
+        let appState = {
+            currentSubject: null,
+            data: {}, // { math: [5,4,5,6,5], ... }
+            completedCount: 0
+        };
+
+        // --- 交互逻辑 ---
+
+        function openAssessment(subject) {
+            appState.currentSubject = subject;
+            const cfg = subjectDB[subject];
+            
+            document.getElementById('modal-title').innerText = cfg.title;
+            document.getElementById('modal-icon').innerHTML = `<i class="fas ${cfg.icon} text-indigo-600"></i>`;
+            document.getElementById('modal-source').innerText = `Source: ${cfg.source}`;
+            
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+
+            cfg.questions.forEach((q, idx) => {
+                const savedVal = appState.data[subject] ? appState.data[subject][idx] : null;
+                
+                const html = `
+                    <div class="mb-6 pb-6 border-b border-slate-100 last:border-0">
+                        <div class="mb-3">
+                            <p class="font-bold text-slate-700 text-sm md:text-base">Q${idx+1}. ${q.text}</p>
+                            <span class="text-[10px] text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-200 inline-block mt-1">${q.ref}</span>
+                        </div>
+                        <div class="grid grid-cols-6 gap-1 md:gap-2">
+                            ${[1,2,3,4,5,6].map(val => `
+                                <label class="cursor-pointer group">
+                                    <input type="radio" name="q${idx}" value="${val}" class="peer sr-only" ${savedVal===val ? 'checked' : ''}>
+                                    <div class="peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 peer-checked:shadow-md border border-slate-200 rounded-md md:rounded-lg py-2 md:py-3 text-center transition hover:bg-slate-50 font-bold text-slate-400 group-hover:border-indigo-300 text-sm md:text-base">
+                                        ${val}
+                                    </div>
+                                    <div class="text-center text-[8px] md:text-[10px] text-slate-300 mt-1 font-medium peer-checked:text-indigo-600">
+                                        ${val===1?'从不':(val===6?'总是':'')}
+                                    </div>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+
+            document.getElementById('modal-assessment').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-assessment').classList.add('hidden');
+        }
+
+        function submitAssessment() {
+            const subject = appState.currentSubject;
+            const cfg = subjectDB[subject];
+            const answers = [];
+            
+            // 验证
+            for(let i=0; i<cfg.questions.length; i++) {
+                const el = document.querySelector(`input[name="q${i}"]:checked`);
+                if(!el) { alert('请完成所有题目'); return; }
+                answers.push(parseInt(el.value));
+            }
+
+            // 保存
+            if (!appState.data[subject]) appState.completedCount++;
+            appState.data[subject] = answers;
+
+            // 更新UI
+            document.getElementById(`status-${subject}`).classList.remove('status-empty');
+            document.getElementById(`status-${subject}`).classList.add('status-filled');
+            
+            // 启用生成
+            const btn = document.getElementById('btn-generate');
+            btn.disabled = false;
+            btn.classList.remove('bg-slate-200', 'text-slate-400', 'cursor-not-allowed');
+            btn.classList.add('bg-indigo-600', 'text-white', 'hover:bg-indigo-700', 'shadow-lg');
+            btn.innerHTML = `<i class="fas fa-chart-pie mr-2"></i> 生成全息报告 (${appState.completedCount}/9)`;
+            
+            document.getElementById('status-text').innerText = `当前已采集 ${appState.completedCount} 个学科的数据`;
+
+            closeModal();
+        }
+
+        // --- 报告生成逻辑 ---
+
+        function generateReport() {
+            if (appState.completedCount === 0) return;
+
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-report').classList.remove('hidden');
+            window.scrollTo(0,0);
+
+            // 1. 计算得分
+            const scores = {};
+            const labels = [];
+            const data = [];
+            const missing = [];
+
+            const map = {
+                chinese: '语文', math: '数学', english: '英语', science: '科学',
+                it: '信息', art: '美术', music: '音乐', pe: '体育', psych: '心理'
+            };
+
+            for (let key in map) {
+                labels.push(map[key]);
+                if (appState.data[key]) {
+                    const avg = appState.data[key].reduce((a,b)=>a+b,0) / appState.data[key].length;
+                    scores[key] = parseFloat(avg.toFixed(1));
+                    data.push(scores[key]);
+                } else {
+                    scores[key] = 0;
+                    data.push(0); // 雷达图显示为0
+                    missing.push(map[key]);
+                }
+            }
+
+            // 2. 缺省提示
+            if (missing.length > 0) {
+                const alert = document.getElementById('missing-data-alert');
+                alert.classList.remove('hidden');
+                document.getElementById('missing-subjects').innerText = missing.join(', ');
+                document.getElementById('report-status-badge').innerText = "Data Incomplete";
+                document.getElementById('report-status-badge').className = "px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold rounded uppercase tracking-wider";
+            } else {
+                document.getElementById('report-status-badge').innerText = "Complete Profile";
+                document.getElementById('report-status-badge').className = "px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded uppercase tracking-wider";
+            }
+
+            document.getElementById('report-date').innerText = new Date().toLocaleDateString();
+
+            // 3. 渲染雷达图
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '学科潜能评分 (1-6)',
+                        data: data,
+                        backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                        borderColor: '#4F46E5',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#4F46E5',
+                        pointRadius: 3
+                    }]
+                },
+                options: {
+                    scales: { r: { min: 0, max: 6, ticks: { stepSize: 1, display: false } } },
+                    plugins: { legend: { display: false } },
+                    maintainAspectRatio: false
+                }
+            });
+
+            // 4. 生成洞察与建议
+            generateInsightsAndPlan(scores);
+        }
+
+        function generateInsightsAndPlan(scores) {
+            const strengthsDiv = document.getElementById('strengths-list');
+            const potentialDiv = document.getElementById('potential-list');
+            const planDiv = document.getElementById('recommendations-container');
+            const renzulliSummary = document.getElementById('renzulli-summary');
+
+            strengthsDiv.innerHTML = '';
+            potentialDiv.innerHTML = '';
+            planDiv.innerHTML = '';
+
+            let highScores = [];
+            let midScores = [];
+
+            for (let sub in scores) {
+                if (scores[sub] >= 5.0) highScores.push({sub, score: scores[sub]});
+                else if (scores[sub] >= 3.5) midScores.push({sub, score: scores[sub]});
+            }
+
+            // Renzulli Summary
+            if (highScores.length > 0) {
+                renzulliSummary.innerHTML = `该生在 <strong>${highScores.map(s=>subjectDB[s.sub].title.split(' ')[0]).join('、')}</strong> 领域表现出显著的“资优行为” (Score ≥ 5.0)。这表明其具备高水平的能力、创造力及任务执着力，是 <strong>Type III Enrichment</strong> (Renzulli) 的最佳候选人。`;
+            } else {
+                renzulliSummary.innerHTML = `该生目前尚未在特定领域表现出极端的资优特征，但各项发展较为均衡。建议继续进行 <strong>Type I Enrichment</strong> (广泛兴趣探索) 以发现兴趣点。`;
+            }
+
+            // Strengths List
+            if (highScores.length === 0) strengthsDiv.innerHTML = '<span class="text-slate-400 text-xs">暂无显著强项</span>';
+            highScores.forEach(item => {
+                strengthsDiv.innerHTML += `<div class="flex justify-between text-sm font-bold text-emerald-700 border-b border-emerald-100 pb-1 last:border-0"><span>${subjectDB[item.sub].title}</span> <span>${item.score}</span></div>`;
+                // Generate Card
+                planDiv.innerHTML += createRecommendationCard(item.sub, true);
+            });
+
+            // Potential List
+            if (midScores.length === 0 && highScores.length === 0) potentialDiv.innerHTML = '<span class="text-slate-400 text-xs">数据不足或均为低分</span>';
+            midScores.forEach(item => {
+                potentialDiv.innerHTML += `<div class="flex justify-between text-sm text-blue-700 border-b border-blue-100 pb-1 last:border-0"><span>${subjectDB[item.sub].title}</span> <span>${item.score}</span></div>`;
+                if (highScores.length === 0) { // Only suggest for mid if no high
+                    planDiv.innerHTML += createRecommendationCard(item.sub, false);
+                }
+            });
+            
+            if (planDiv.innerHTML === '') {
+                planDiv.innerHTML = `<div class="p-6 text-center bg-slate-50 rounded-xl text-slate-400 border border-dashed border-slate-300 italic">请返回并完成更多科目的评估，以获取详细建议。</div>`;
+            }
+        }
+
+        function createRecommendationCard(subject, isHigh) {
+            const cfg = subjectDB[subject];
+            const title = cfg.title.split(' ')[0];
+            
+            let strategies = [];
+            
+            // 基于 Renzulli SEM 模型的分层建议
+            if (subject === 'math') {
+                strategies = isHigh ? [
+                    `<strong>课程压缩 (Curriculum Compacting):</strong> 允许该生跳过已掌握的重复性练习，节省时间。`,
+                    `<strong>Type III Enrichment:</strong> 引导其应用数学模型解决校园实际问题（如食堂排队优化）。`
+                ] : [`<strong>兴趣激发:</strong> 引入数独、数回等逻辑谜题，建立数感信心。`];
+            } else if (subject === 'science') {
+                strategies = isHigh ? [
+                    `<strong>独立研究 (Independent Study):</strong> 允许该生设计并执行一个长周期的实验项目。`,
+                    `<strong>导师制:</strong> 匹配校外科学专家或高年级特长生进行指导。`
+                ] : [`<strong>动手实验:</strong> 增加简单的动手操作环节，培养好奇心。`];
+            } else if (subject === 'chinese' || subject === 'english') {
+                strategies = isHigh ? [
+                    `<strong>阅读疗法 (Bibliotherapy):</strong> 推荐具有哲学深度的书单，满足其高认知需求。`,
+                    `<strong>创造性产出:</strong> 鼓励参与剧本创作、辩论或校刊编辑。`
+                ] : [`<strong>分级阅读:</strong> 提供与其能力匹配的趣味读物。`];
+            } else if (subject === 'art' || subject === 'music') {
+                strategies = isHigh ? [
+                    `<strong>作品集 (Portfolio):</strong> 建立长期艺术档案，记录创作过程。`,
+                    `<strong>大师班:</strong> 推荐参加专业级的工作坊或展览。`
+                ] : [`<strong>审美体验:</strong> 增加鉴赏类活动，而非单纯的技能训练。`];
+            } else if (subject === 'it') {
+                strategies = isHigh ? [
+                    `<strong>PBL项目:</strong> 利用编程解决其他学科问题（如制作历史网页）。`,
+                    `<strong>技术助教:</strong> 担任班级技术支持，锻炼沟通能力。`
+                ] : [`<strong>工具应用:</strong> 从简单的工具使用开始，建立成就感。`];
+            } else if (subject === 'psych') {
+                strategies = isHigh ? [
+                    `<strong>领导力实践:</strong> 在社团活动中担任协调者。`,
+                    `<strong>同伴辅导:</strong> 协助老师进行班级氛围建设。`
+                ] : [`<strong>SEL课程:</strong> 强化情绪识别与调节能力训练。`];
+            } else { // PE
+                strategies = isHigh ? [
+                    `<strong>竞技策略:</strong> 参与注重战术分析的比赛，结合思维与体能。`
+                ] : [`<strong>体能游戏:</strong> 通过游戏化方式提升基础体能。`];
+            }
+
+            return `
+                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm break-inside-avoid">
+                    <div class="flex items-center gap-3 mb-3 pb-3 border-b border-slate-100">
+                        <div class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm">
+                            <i class="fas ${cfg.icon}"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-sm">${title}学科干预策略</h4>
+                            <p class="text-[10px] text-slate-400 uppercase tracking-wider">${isHigh ? 'ADVANCED SUPPORT' : 'DEVELOPMENTAL'}</p>
+                        </div>
+                    </div>
+                    <ul class="space-y-2 text-xs md:text-sm text-slate-600">
+                        ${strategies.map(s => `<li class="flex items-start gap-2"><i class="fas fa-check-circle text-emerald-500 mt-1 flex-shrink-0"></i><span>${s}</span></li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+
+    </script>
+</body>
+</html>
